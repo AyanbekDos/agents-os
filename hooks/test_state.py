@@ -115,6 +115,15 @@ class Cap(Base):
         self.assertIsNotNone(state.over('- x\n' * (state.CAP_LINES + 1)))
         self.assertIn('not shown', state.capped('- x\n' * 100, 'S'))
 
+    def test_session_start_shows_glossaries(self):
+        with open(os.path.join(self.tmp, 'GLOSSARY.md'), 'w', encoding='utf-8') as fh:
+            fh.write('# Shared\n- reel: a short vertical video\n')
+        self.write('GLOSSARY.md', '# Project\n- take: one recording\n')
+        out = state.session_start(self.d)
+        self.assertIn('reel: a short vertical video', out)
+        self.assertIn('take: one recording', out)
+        self.assertLess(out.index('Glossary'), out.index('Project state'))
+
     def test_session_start_shows_state_and_history(self):
         state.add('done: first', d=self.d, cwd=self.d)
         out = state.session_start(self.d)

@@ -164,6 +164,26 @@ def capped(text, path):
     return '\n'.join(out)
 
 
+def glossaries(d):
+    """The semantic layer: the nearest GLOSSARY.md above the project (shared words) and the project's own."""
+    out = []
+    p = os.path.dirname(os.path.abspath(d))
+    home = os.path.normcase(os.path.expanduser('~'))
+    while True:
+        g = os.path.join(p, 'GLOSSARY.md')
+        if os.path.isfile(g):
+            out.append(g)
+            break
+        up = os.path.dirname(p)
+        if up == p or os.path.normcase(p) == home:
+            break
+        p = up
+    own = os.path.join(d, 'GLOSSARY.md')
+    if os.path.isfile(own):
+        out.append(own)
+    return out
+
+
 def history_tail(path):
     text = read(path)
     if not text:
@@ -297,7 +317,11 @@ def session_start(d, data=None):
     text = read(sp)
     body = capped(text, sp) if text else 'STATE.md is missing: create it before you finish.'
     tail = history_tail(hp)
-    parts = [f'Project state ({sp}):', body]
+    parts = []
+    for gp in glossaries(d):
+        parts += [f'Glossary ({gp}) — use these words, add a new word only with the owner\'s yes:',
+                  capped(read(gp) or '', gp), '']
+    parts += [f'Project state ({sp}):', body]
     if tail:
         parts += ['', f'Last lines of {hp}:', tail]
     session, cwd = data.get('session_id'), data.get('cwd') or ''
